@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>pt gihapon ni dowg</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+<script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+  :root{
+    --paper:#EFE3C8;
+    --paper-dark:#E3D4B0;
+    --ink:#20281f;
+    --ink-soft:#4a5245;
+    --forest:#2f6b4f;
+    --forest-dark:#1c3f2d;
+    --sky:#4a90c4;
+    --water:#8fd0ea;
+    --amber:#e8a93b;
+    --amber-glow:#ffd77a;
+    --card:#faf6ea;
+    --line:#cabb90;
+    --copper:#b9713f;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(32,40,31,0.055) 1px, transparent 0);
+    background-size:16px 16px;
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:520px;margin:0 auto;padding:0 18px 80px;}
+
+  /* ---------- HERO ---------- */
+  .hero{padding:38px 0 22px;}
+  .kicker{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--forest-dark);
+    display:flex;align-items:center;gap:8px;margin-bottom:14px;
+  }
+  .kicker::before{content:"";width:18px;height:2px;background:var(--amber);display:inline-block;}
+  h1{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:clamp(30px,8vw,40px);
+    line-height:1.05;
+    margin:0 0 12px;
+    letter-spacing:-0.01em;
+  }
+  h1 em{font-style:italic;font-weight:400;color:var(--forest);}
+  .hero p{
+    font-size:15px;line-height:1.55;color:var(--ink-soft);margin:0;
+    max-width:46ch;
+  }
+
+  /* ---------- STICKY FLOW CONTROL ---------- */
+  .control-bar{
+    position:sticky;top:0;z-index:40;
+    background:rgba(239,227,200,.92);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+    padding:12px 18px;
+    margin:0 -18px 28px;
+  }
+  .control-inner{max-width:520px;margin:0 auto;}
+  .control-row{display:flex;align-items:center;gap:12px;}
+  .control-label{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;text-transform:uppercase;letter-spacing:.08em;
+    color:var(--forest-dark);white-space:nowrap;
+  }
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;
+    flex:1;height:4px;border-radius:2px;
+    background:linear-gradient(90deg,var(--forest) 0%,var(--forest) var(--fill,20%),var(--line) var(--fill,20%),var(--line) 100%);
+    outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;
+    width:18px;height:18px;border-radius:50%;
+    background:var(--card);border:3px solid var(--forest);
+    cursor:pointer;margin-top:-1px;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:16px;height:16px;border-radius:50%;
+    background:var(--card);border:3px solid var(--forest);cursor:pointer;
+  }
+  .flow-readout{
+    font-family:'JetBrains Mono',monospace;
+    font-size:13px;font-weight:600;color:var(--forest-dark);
+    width:44px;text-align:right;
+  }
+
+  /* ---------- SECTION SHELLS ---------- */
+  .stage{margin-bottom:44px;}
+  .stage-label{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--copper);margin-bottom:6px;
+  }
+  .stage h2{
+    font-family:'Fraunces',serif;font-weight:600;
+    font-size:24px;margin:0 0 8px;letter-spacing:-.01em;
+  }
+  .stage-intro{font-size:14.5px;line-height:1.6;color:var(--ink-soft);margin:0 0 18px;max-width:48ch;}
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:18px 16px 20px;
+    box-shadow:0 2px 0 var(--line);
+  }
+
+  /* ---------- SIM 1: SVG SCENE ---------- */
+  .scene-frame{
+    background:linear-gradient(180deg,#f5ecd8 0%, #f5ecd8 70%, var(--forest) 70%, var(--forest-dark) 100%);
+    border-radius:10px;
+    overflow:hidden;
+    border:1px solid var(--line);
+    position:relative;
+  }
+  .scene-frame svg{display:block;width:100%;height:auto;}
+
+  .readouts{
+    display:flex;gap:10px;margin-top:14px;
+  }
+  .readout{
+    flex:1;background:var(--paper);border:1px solid var(--line);
+    border-radius:10px;padding:10px 12px;
+  }
+  .readout .rlabel{
+    font-family:'JetBrains Mono',monospace;font-size:10px;
+    text-transform:uppercase;letter-spacing:.08em;color:var(--ink-soft);
+  }
+  .readout .rval{
+    font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:600;
+    color:var(--forest-dark);margin-top:2px;
+  }
+  .readout .rval span{font-size:12px;font-weight:400;color:var(--ink-soft);}
+
+  .caption{
+    font-size:12.5px;color:var(--ink-soft);line-height:1.5;margin-top:12px;
+    padding-top:12px;border-top:1px dashed var(--line);
+  }
+  .caption b{color:var(--ink);}
+
+  /* ---------- SIM 2: THREE.JS LAB ---------- */
+  .canvas-frame{
+    background:radial-gradient(ellipse at 50% 20%, #2b4535 0%, var(--forest-dark) 55%, #14211a 100%);
+    border-radius:10px;overflow:hidden;border:1px solid var(--line);
+    position:relative;height:340px;touch-action:none;
+  }
+  #sim2-canvas{width:100%;height:100%;display:block;cursor:grab;}
+  #sim2-canvas:active{cursor:grabbing;}
+  .drag-hint{
+    position:absolute;top:10px;left:10px;
+    font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.03em;
+    color:rgba(250,246,234,0.6);background:rgba(0,0,0,0.28);
+    padding:5px 9px;border-radius:20px;
+    pointer-events:none;
+  }
+  .ac-badge{
+    position:absolute;top:10px;right:10px;
+    font-family:'JetBrains Mono',monospace;font-size:10px;
+    padding:4px 8px;border-radius:20px;
+    background:rgba(232,169,59,0.15);border:1px solid rgba(232,169,59,0.4);
+    color:var(--amber-glow);letter-spacing:.06em;
+  }
+
+  /* click-to-inspect panel, sits inside the 3D frame */
+  .inspect-panel{
+    position:absolute; left:10px; right:10px; bottom:10px;
+    background:rgba(20,28,20,0.92);
+    border:1px solid rgba(232,169,59,0.4);
+    border-radius:10px;
+    padding:12px 14px 13px;
+    transform:translateY(140%);
+    opacity:0;
+    transition:transform .28s ease, opacity .28s ease;
+    pointer-events:none;
+  }
+  .inspect-panel.show{ transform:translateY(0); opacity:1; pointer-events:auto; }
+  .inspect-close{
+    position:absolute;top:8px;right:10px;
+    font-family:'JetBrains Mono',monospace;font-size:12px;color:#a3b0a3;
+    cursor:pointer;
+  }
+  .inspect-name{
+    font-family:'JetBrains Mono',monospace;font-weight:600;font-size:12.5px;
+    color:var(--amber-glow);letter-spacing:.02em;margin:0 0 6px;padding-right:16px;
+  }
+  .inspect-def{ font-size:12px;line-height:1.5;color:#e8dfc9;margin:0 0 6px; }
+  .inspect-tag{
+    display:inline-block;font-family:'JetBrains Mono',monospace;font-size:9.5px;
+    text-transform:uppercase;letter-spacing:.06em;color:#9fd6b0;
+    background:rgba(159,214,176,0.12);border:1px solid rgba(159,214,176,0.3);
+    padding:2px 7px;border-radius:20px;margin-bottom:6px;
+  }
+  .tap-hint{
+    font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.03em;
+    color:rgba(250,246,234,0.5);text-align:center;margin-top:10px;
+  }
+
+  /* signal-path track */
+  .track-wrap{ margin-top:16px; }
+  .track-label{
+    font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;
+    letter-spacing:.08em;color:var(--ink-soft);margin-bottom:10px;
+  }
+  .track{ display:flex; align-items:flex-start; overflow-x:auto; padding-bottom:4px; }
+  .track-node{ display:flex;flex-direction:column;align-items:center;flex:none;width:74px;text-align:center; }
+  .track-dot{
+    width:14px;height:14px;border-radius:50%;
+    background:var(--paper-dark);border:2px solid var(--line);
+    margin-bottom:7px;transition:all .3s ease;position:relative;
+  }
+  .track-node.active .track-dot{
+    background:var(--amber); border-color:var(--amber-glow);
+    box-shadow:0 0 0 4px rgba(232,169,59,0.25);
+  }
+  .track-node span{
+    font-family:'JetBrains Mono',monospace;font-size:9.5px;line-height:1.35;
+    color:#9a8f6f;transition:color .3s ease;
+  }
+  .track-node.active span{ color:var(--forest-dark); font-weight:600; }
+  .track-connector{
+    flex:1;min-width:10px;height:2px;background:var(--line);margin:6px -2px 0;
+    transition:background .4s ease;
+  }
+  .track-connector.filled{ background:var(--amber); }
+
+  .legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px;}
+  .legend-item{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink-soft);}
+  .swatch{width:10px;height:10px;border-radius:3px;flex:none;}
+
+  footer{
+    margin-top:40px;padding-top:18px;border-top:1px solid var(--line);
+    font-size:12px;color:var(--ink-soft);text-align:center;
+    font-family:'JetBrains Mono',monospace;letter-spacing:.02em;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <div class="kicker">GROUP 7</div>
+    <h1>Water Wheel Genarator<em></em><br></h1>
+    <p>A cardboard turbine, a bottle of water, and two paper houses, below, a working replica of the build, then a full 3D teardown of the part nobody can actually see, tap any piece to find out what it does.</p>
+  </div>
+
+  <div class="control-bar">
+    <div class="control-inner">
+      <div class="control-row">
+        <span class="control-label">Water flow</span>
+        <input type="range" id="flow" min="0" max="100" value="0" style="--fill:0%">
+        <span class="flow-readout" id="flowReadout">0%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== SIMULATION ONE ========== -->
+  <section class="stage">
+    <div class="stage-label">Stage One</div>
+    <h2>The build</h2>
+    <p class="stage-intro">Pour water onto the paddle wheel and it spins an axle, turn the dial above and watch the wheel, the wiring, and the two houses respond.</p>
+
+    <div class="card">
+      <div class="scene-frame">
+        <svg viewBox="0 0 480 340" id="sim1-svg" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="240" cy="300" rx="210" ry="14" fill="rgba(0,0,0,0.12)"/>
+
+          <g transform="translate(48,40) rotate(18)">
+            <rect x="0" y="26" width="46" height="90" rx="10" fill="#bfe0ee" stroke="#4a90c4" stroke-width="2"/>
+            <rect x="14" y="0" width="18" height="30" rx="4" fill="#bfe0ee" stroke="#4a90c4" stroke-width="2"/>
+            <rect x="10" y="-4" width="26" height="8" rx="2" fill="#4a90c4"/>
+            <rect x="4" y="60" width="38" height="50" rx="6" fill="#8fd0ea" opacity="0.85"/>
+          </g>
+
+          <g id="drips" opacity="0">
+            <circle class="drip" cx="72" cy="110" r="4" fill="#6fc0e6"/>
+            <circle class="drip" cx="80" cy="110" r="4" fill="#6fc0e6"/>
+            <circle class="drip" cx="76" cy="110" r="4" fill="#6fc0e6"/>
+            <circle class="drip" cx="70" cy="110" r="3.5" fill="#6fc0e6"/>
+          </g>
+
+          <rect x="150" y="150" width="16" height="130" rx="4" fill="#f2ede0" stroke="#cabb90" stroke-width="2"/>
+          <rect x="230" y="150" width="16" height="130" rx="4" fill="#f2ede0" stroke="#cabb90" stroke-width="2"/>
+
+          <rect x="140" y="220" width="130" height="34" rx="4" fill="#2f6b4f" stroke="#1c3f2d" stroke-width="2"/>
+
+          <g id="wheel" transform="translate(205,200)">
+            <g id="paddles">
+              <g id="paddle-template">
+                <ellipse cx="0" cy="-46" rx="12" ry="22" fill="#3f9660" stroke="#1c3f2d" stroke-width="1.5"/>
+              </g>
+            </g>
+            <circle r="26" fill="#f5f1e6" stroke="#cabb90" stroke-width="3"/>
+            <circle r="6" fill="#cabb90"/>
+          </g>
+
+          <path id="wire" d="M270,238 C 320,238 330,180 380,178" fill="none" stroke="#5a5346" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round"/>
+
+          <g id="currentDots" opacity="0">
+            <circle r="3.2" fill="#e8a93b"><animateMotion id="cd1" dur="1.2s" repeatCount="indefinite" path="M270,238 C 320,238 330,180 380,178"/></circle>
+            <circle r="3.2" fill="#e8a93b"><animateMotion id="cd2" dur="1.2s" begin="0.4s" repeatCount="indefinite" path="M270,238 C 320,238 330,180 380,178"/></circle>
+            <circle r="3.2" fill="#e8a93b"><animateMotion id="cd3" dur="1.2s" begin="0.8s" repeatCount="indefinite" path="M270,238 C 320,238 330,180 380,178"/></circle>
+          </g>
+
+          <g transform="translate(360,236)">
+            <rect x="0" y="20" width="52" height="40" fill="#e3b48a" stroke="#a97a52" stroke-width="2"/>
+            <polygon points="-4,20 56,20 26,-2" fill="#c98a4b" stroke="#8a5a30" stroke-width="2"/>
+            <rect id="win1" x="14" y="34" width="14" height="14" fill="#5a5346"/>
+            <rect x="34" y="40" width="10" height="20" fill="#8a5a30"/>
+          </g>
+          <g transform="translate(414,250)">
+            <rect x="0" y="14" width="38" height="30" fill="#efc9a3" stroke="#a97a52" stroke-width="2"/>
+            <polygon points="-3,14 41,14 19,-3" fill="#d9a468" stroke="#8a5a30" stroke-width="2"/>
+            <rect id="win2" x="10" y="24" width="10" height="10" fill="#5a5346"/>
+          </g>
+
+          <g transform="translate(340,150)">
+            <rect x="0" y="0" width="3" height="90" fill="#cabb90"/>
+            <polygon id="flag" points="3,4 34,14 3,24" fill="#e8a93b"/>
+          </g>
+
+          <rect x="20" y="280" width="440" height="26" rx="6" fill="#2f6b4f" stroke="#1c3f2d" stroke-width="2"/>
+          <rect x="20" y="278" width="440" height="8" rx="4" fill="#3f9660"/>
+        </svg>
+      </div>
+
+      <div class="readouts">
+        <div class="readout">
+          <div class="rlabel">Wheel speed</div>
+          <div class="rval" id="rpmVal">0<span> rpm</span></div>
+        </div>
+        <div class="readout">
+          <div class="rlabel">Output</div>
+          <div class="rval" id="voltVal">0.0<span> V</span></div>
+        </div>
+      </div>
+
+      <div class="caption">
+        <b>What's actually happening:</b> the water doesn't create energy, it carries energy it already had (gravity pulled it down from the bottle), the paddle wheel just converts that falling motion into spin, nothing here is "free" it's a transfer.
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== SIMULATION TWO ========== -->
+  <section class="stage">
+    <div class="stage-label">Stage Two</div>
+    <h2>Inside the generator</h2>
+    <p class="stage-intro">That axle from Stage One drives everything below, a magnet spinning inside a copper coil, wired to a bulb. drag to orbit, pinch or scroll to zoom, and tap any part to see what it does.</p>
+
+    <div class="card">
+      <div class="canvas-frame">
+        <canvas id="sim2-canvas"></canvas>
+        <div class="ac-badge">AC OUTPUT</div>
+        <div class="drag-hint">drag · zoom · tap a part</div>
+        <div class="inspect-panel" id="inspectPanel">
+          <span class="inspect-close" id="inspectClose">✕ close</span>
+          <div class="inspect-tag" id="inspectTag">component</div>
+          <p class="inspect-name" id="inspectName">—</p>
+          <p class="inspect-def" id="inspectDef">—</p>
+        </div>
+      </div>
+
+      <div class="readouts">
+        <div class="readout">
+          <div class="rlabel">Rotor speed</div>
+          <div class="rval" id="rpmVal2">0<span> rpm</span></div>
+        </div>
+        <div class="readout">
+          <div class="rlabel">AC frequency</div>
+          <div class="rval" id="hzVal">0.0<span> Hz</span></div>
+        </div>
+      </div>
+
+      <div class="legend">
+        <div class="legend-item"><span class="swatch" style="background:#c0392b"></span>North pole</div>
+        <div class="legend-item"><span class="swatch" style="background:#3573b0"></span>South pole</div>
+        <div class="legend-item"><span class="swatch" style="background:#b9713f"></span>Copper coil</div>
+        <div class="legend-item"><span class="swatch" style="background:#ffd77a"></span>Induced current</div>
+      </div>
+
+      <div class="track-wrap">
+        <div class="track-label">Energy path — live</div>
+        <div class="track" id="track">
+          <div class="track-node" data-s="wheel"><div class="track-dot"></div><span>Wheel<br>spins</span></div>
+          <div class="track-connector" data-c="0"></div>
+          <div class="track-node" data-s="axle"><div class="track-dot"></div><span>Axle<br>turns</span></div>
+          <div class="track-connector" data-c="1"></div>
+          <div class="track-node" data-s="magnet"><div class="track-dot"></div><span>Magnet<br>rotates</span></div>
+          <div class="track-connector" data-c="2"></div>
+          <div class="track-node" data-s="field"><div class="track-dot"></div><span>Field<br>changes</span></div>
+          <div class="track-connector" data-c="3"></div>
+          <div class="track-node" data-s="current"><div class="track-dot"></div><span>Current<br>induced</span></div>
+          <div class="track-connector" data-c="4"></div>
+          <div class="track-node" data-s="bulb"><div class="track-dot"></div><span>Bulb<br>lights</span></div>
+        </div>
+      </div>
+
+      <div class="caption">
+        <b>Faraday's law, in one sentence:</b> a moving magnet changes the magnetic field passing through the coil, and any change in that field pushes electrons through the wire. Spin faster (raise the water flow above) and the field flips more often, that's why the bulb pulses instead of staying on: this generator makes <b>alternating</b> current, reversing direction every half-turn.
+      </div>
+    </div>
+  </section>
+
+  <footer>PADDLE WHEEL &rarr; AXLE &rarr; MAGNET &rarr; COIL &rarr; CURRENT</footer>
+</div>
+
+<script>
+/* ============ SHARED STATE ============ */
+const flowSlider = document.getElementById('flow');
+const flowReadout = document.getElementById('flowReadout');
+let flow = 0; // 0-100
+
+function setFlowUI(v){
+  flowSlider.style.setProperty('--fill', v + '%');
+  flowReadout.textContent = Math.round(v) + '%';
+}
+
+flowSlider.addEventListener('input', e=>{
+  flow = parseFloat(e.target.value);
+  setFlowUI(flow);
+});
+
+/* ============ SIM 1: SVG WATER WHEEL ============ */
+const paddleTemplate = document.getElementById('paddle-template');
+const paddlesGroup = document.getElementById('paddles');
+paddleTemplate.remove();
+for(let i=0;i<8;i++){
+  const g = paddleTemplate.cloneNode(true);
+  g.setAttribute('transform', `rotate(${i*45})`);
+  paddlesGroup.appendChild(g);
+}
+
+const wheelEl = document.getElementById('wheel');
+const dripsEl = document.getElementById('drips');
+const currentDotsEl = document.getElementById('currentDots');
+const win1 = document.getElementById('win1');
+const win2 = document.getElementById('win2');
+const flagEl = document.getElementById('flag');
+const rpmVal = document.getElementById('rpmVal');
+const voltVal = document.getElementById('voltVal');
+
+let wheelAngle = 0;
+let lastT = performance.now();
+
+function frameSim1(t){
+  const dt = Math.min((t-lastT)/1000, 0.05);
+  lastT = t;
+
+  const rpm = flow * 3.6;
+  const voltage = (flow/100) * 6.2;
+  const degPerSec = rpm * 6;
+  wheelAngle = (wheelAngle + degPerSec*dt) % 360;
+  wheelEl.setAttribute('transform', `translate(205,200) rotate(${wheelAngle})`);
+
+  dripsEl.style.opacity = flow > 2 ? 1 : 0;
+  currentDotsEl.style.opacity = flow > 12 ? 1 : 0;
+
+  const lit = flow > 12;
+  win1.setAttribute('fill', lit ? '#ffd77a' : '#5a5346');
+  win2.setAttribute('fill', lit ? '#ffd77a' : '#5a5346');
+  win1.style.filter = lit ? 'drop-shadow(0 0 4px #ffd77a)' : 'none';
+  win2.style.filter = lit ? 'drop-shadow(0 0 4px #ffd77a)' : 'none';
+
+  flagEl.setAttribute('transform', `skewX(${Math.sin(t/300)*6})`);
+
+  rpmVal.innerHTML = Math.round(rpm) + '<span> rpm</span>';
+  voltVal.innerHTML = voltage.toFixed(1) + '<span> V</span>';
+
+  requestAnimationFrame(frameSim1);
+}
+requestAnimationFrame(frameSim1);
+
+/* ============ SIM 2: THREE.JS TEARDOWN LAB ============ */
+(function(){
+  const canvas = document.getElementById('sim2-canvas');
+  const frame = canvas.parentElement;
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x18261c);
+  scene.fog = new THREE.Fog(0x18261c, 8, 18);
+
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+  camera.position.set(3.6, 2.6, 4.6);
+
+  function resize(){
+    const w = frame.clientWidth, h = frame.clientHeight;
+    renderer.setSize(w,h,false);
+    camera.aspect = w/h; camera.updateProjectionMatrix();
+  }
+
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = 0.08;
+  controls.minDistance = 2.6; controls.maxDistance = 9;
+  controls.maxPolarAngle = Math.PI*0.5;
+  controls.target.set(0.15, 0.35, 0);
+
+  // lighting
+  scene.add(new THREE.AmbientLight(0xeaf4ea, 0.55));
+  const key = new THREE.DirectionalLight(0xfff2d9, 0.95);
+  key.position.set(3,5,3);
+  scene.add(key);
+  const rim = new THREE.PointLight(0x8fd0ea, 0.4);
+  rim.position.set(-3,1,-2);
+  scene.add(rim);
+
+  /* ---- bench / base ---- */
+  const bench = new THREE.Mesh(
+    new THREE.BoxGeometry(4.6,0.16,2.2),
+    new THREE.MeshStandardMaterial({color:0x203026, roughness:0.9})
+  );
+  bench.position.y = -0.6;
+  scene.add(bench);
+
+  function label(obj, name, def, tag){ obj.userData = {name, def, tag}; }
+
+  /* ---- 1. paddle wheel (mini replica, drives everything) ---- */
+  const wheelGroup = new THREE.Group(); wheelGroup.position.set(-1.7,0.05,0);
+  label(wheelGroup, 'Paddle Wheel', 'The turbine from Stage One. Falling water pushes on its blades, turning gravity\u2019s pull on the water into spinning motion.', 'input');
+  const wheelHub = new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.5,12), new THREE.MeshStandardMaterial({color:0xcabb90}));
+  wheelHub.rotation.z = Math.PI/2; wheelGroup.add(wheelHub);
+  const wheelDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.4,0.06,24), new THREE.MeshStandardMaterial({color:0xf5f1e6}));
+  wheelDisc.rotation.z = Math.PI/2; wheelGroup.add(wheelDisc);
+  const rotor = new THREE.Group(); wheelGroup.add(rotor);
+  for(let i=0;i<8;i++){
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.02,0.34,0.16), new THREE.MeshStandardMaterial({color:0x3f9660}));
+    const ang = (i/8)*Math.PI*2;
+    blade.position.set(0, Math.cos(ang)*0.42, Math.sin(ang)*0.42);
+    blade.rotation.x = ang;
+    rotor.add(blade);
+  }
+  scene.add(wheelGroup);
+
+  /* ---- 2. axle connecting wheel to magnet ---- */
+  const axle = new THREE.Group(); axle.position.set(-0.75,0.05,0);
+  label(axle, 'Axle', 'A rigid shaft that carries rotation from the paddle wheel straight through to the magnet, with no energy conversion of its own \u2014 it just transmits the spin.', 'transmission');
+  const axleRod = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,1.0,14), new THREE.MeshStandardMaterial({color:0xb9b09a, metalness:0.5, roughness:0.4}));
+  axleRod.rotation.z = Math.PI/2; axle.add(axleRod);
+  scene.add(axle);
+
+  /* ---- 3. magnet rotor (spins inside the coil) ---- */
+  const magnetPivot = new THREE.Group(); magnetPivot.position.set(0.15,0.05,0);
+  const magnetSpin = new THREE.Group(); magnetPivot.add(magnetSpin);
+  label(magnetSpin, 'Rotor Magnet', 'A permanent magnet with one North and one South pole, spun by the axle. As it turns, the direction of its magnetic field sweeping through the coil keeps reversing.', 'moving part');
+  const magnetGeo = new THREE.CylinderGeometry(0.24,0.24,0.5,28,1,false);
+  const north = new THREE.Mesh(magnetGeo, new THREE.MeshStandardMaterial({color:0xc0392b, roughness:0.4}));
+  north.scale.set(1,0.5,1); north.position.x = 0.125; north.rotation.z = Math.PI/2; magnetSpin.add(north);
+  const south = new THREE.Mesh(magnetGeo, new THREE.MeshStandardMaterial({color:0x3573b0, roughness:0.4}));
+  south.scale.set(1,0.5,1); south.position.x = -0.125; south.rotation.z = Math.PI/2; magnetSpin.add(south);
+  scene.add(magnetPivot);
+
+  /* ---- 4. coil (stator) wrapped around the magnet ---- */
+  class HelixCurve extends THREE.Curve {
+    constructor(loops, radius, length){ super(); this.loops=loops; this.radius=radius; this.length=length; }
+    getPoint(t){
+      const angle = t * Math.PI*2*this.loops;
+      const x = (t-0.5)*this.length;
+      const y = Math.cos(angle)*this.radius;
+      const z = Math.sin(angle)*this.radius;
+      return new THREE.Vector3(x,y,z);
+    }
+  }
+  const coilGroup = new THREE.Group(); coilGroup.position.set(0.15,0.05,0);
+  const coilCurve = new HelixCurve(14, 0.36, 1.15);
+  const coilGeo = new THREE.TubeGeometry(coilCurve, 220, 0.022, 8, false);
+  const coilMesh = new THREE.Mesh(coilGeo, new THREE.MeshStandardMaterial({color:0xb9713f, metalness:0.55, roughness:0.35}));
+  label(coilMesh, 'Copper Coil (Stator)', 'Hundreds of loops of copper wire, held still while the magnet spins inside them. It never moves \u2014 the changing field is what matters, not the coil itself.', 'stationary part');
+  coilGroup.add(coilMesh);
+  scene.add(coilGroup);
+
+  /* ---- field-line arcs, pulse with rotation ---- */
+  const fieldLines = [];
+  for(let i=0;i<3;i++){
+    const r = 0.55 + i*0.1;
+    const geo = new THREE.TorusGeometry(r, 0.005, 6, 40, Math.PI*1.3);
+    const mat = new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.1});
+    const arc = new THREE.Mesh(geo, mat);
+    arc.position.set(0.15,0.05,0);
+    arc.rotation.y = Math.PI/2;
+    arc.rotation.z = -Math.PI*0.65 + i*0.3;
+    scene.add(arc);
+    fieldLines.push(arc);
+  }
+
+  /* ---- 5. wire leads from coil to bulb ---- */
+  function wireCurve(a,b,lift){
+    const mid = new THREE.Vector3((a.x+b.x)/2, (a.y+b.y)/2+lift, (a.z+b.z)/2);
+    return new THREE.QuadraticBezierCurve3(new THREE.Vector3(a.x,a.y,a.z), mid, new THREE.Vector3(b.x,b.y,b.z));
+  }
+  const leadOutCurve = wireCurve(new THREE.Vector3(0.62,0.15,0.2), new THREE.Vector3(1.55,0.5,0.14), 0.35);
+  const leadOut = new THREE.Mesh(new THREE.TubeGeometry(leadOutCurve,24,0.016,8,false), new THREE.MeshStandardMaterial({color:0x5a5346}));
+  label(leadOut, 'Wire Lead (Live)', 'Carries the induced current out of the coil toward the bulb. In a real AC circuit, current in this wire reverses direction every half-turn of the magnet.', 'conductor');
+  scene.add(leadOut);
+  const leadBackCurve = wireCurve(new THREE.Vector3(0.62,-0.05,-0.2), new THREE.Vector3(1.55,0.28,-0.14), 0.25);
+  const leadBack = new THREE.Mesh(new THREE.TubeGeometry(leadBackCurve,24,0.016,8,false), new THREE.MeshStandardMaterial({color:0x5a5346}));
+  label(leadBack, 'Wire Lead (Return)', 'Completes the circuit back to the coil. Current always needs a closed loop \u2014 electrons flow out one lead and back through this one.', 'conductor');
+  scene.add(leadBack);
+
+  /* ---- 6. bulb (the load / output) ---- */
+  const lampGroup = new THREE.Group(); lampGroup.position.set(1.75,0.05,0);
+  label(lampGroup, 'Bulb', 'The load being powered. It converts the induced current into light \u2014 flickering on and off with each reversal of the AC current, which is easiest to notice when the rotor spins slowly.', 'output');
+  const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.11,0.16,16), new THREE.MeshStandardMaterial({color:0x4a3a28}));
+  lampBase.position.y = 0.08; lampGroup.add(lampBase);
+  const lampGlass = new THREE.Mesh(
+    new THREE.SphereGeometry(0.17,20,20),
+    new THREE.MeshPhysicalMaterial({color:0xfff3d0, transparent:true, opacity:0.55, roughness:0.15, transmission:0.5, emissive:0x000000, emissiveIntensity:0})
+  );
+  lampGlass.position.y = 0.34; lampGroup.add(lampGlass);
+  const filamentMat = new THREE.MeshStandardMaterial({color:0x8a6a3a, emissive:0x000000});
+  const filament = new THREE.Mesh(new THREE.TorusKnotGeometry(0.055,0.011,50,8,2,3), filamentMat);
+  filament.position.y = 0.34; lampGroup.add(filament);
+  scene.add(lampGroup);
+  const bulbLight = new THREE.PointLight(0xffd77a, 0, 3);
+  bulbLight.position.set(1.75,0.34,0);
+  scene.add(bulbLight);
+
+  /* ---- 7. voltmeter (reads the output) ---- */
+  const meterGroup = new THREE.Group(); meterGroup.position.set(1.75,0.05,-0.65);
+  label(meterGroup, 'Voltmeter', 'Measures the voltage the coil is producing right now. The needle swings because it is tracking real alternating current, not a steady value.', 'instrument');
+  const meterBody = new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.05,24), new THREE.MeshStandardMaterial({color:0xf2ede0}));
+  meterBody.rotation.x = Math.PI/2; meterGroup.add(meterBody);
+  const meterFace = new THREE.Mesh(new THREE.CircleGeometry(0.17,24), new THREE.MeshStandardMaterial({color:0xfffdf3}));
+  meterFace.position.z = 0.026; meterGroup.add(meterFace);
+  const needle = new THREE.Mesh(new THREE.BoxGeometry(0.14,0.012,0.006), new THREE.MeshStandardMaterial({color:0xc0392b}));
+  needle.position.set(0.05,0,0.03); meterGroup.add(needle);
+  scene.add(meterGroup);
+
+  resize();
+
+  /* ---- click-to-inspect ---- */
+  const raycaster = new THREE.Raycaster();
+  const mouse = new THREE.Vector2();
+  const downPos = {x:0,y:0};
+  const panel = document.getElementById('inspectPanel');
+  const nameEl = document.getElementById('inspectName');
+  const defEl = document.getElementById('inspectDef');
+  const tagEl = document.getElementById('inspectTag');
+  document.getElementById('inspectClose').addEventListener('click', ()=> panel.classList.remove('show'));
+
+  canvas.addEventListener('pointerdown', e=>{ downPos.x=e.clientX; downPos.y=e.clientY; });
+  canvas.addEventListener('pointerup', e=>{
+    const dx=e.clientX-downPos.x, dy=e.clientY-downPos.y;
+    if(Math.sqrt(dx*dx+dy*dy) > 6) return; // was a drag, not a tap
+    const rect = canvas.getBoundingClientRect();
+    mouse.x = ((e.clientX-rect.left)/rect.width)*2-1;
+    mouse.y = -((e.clientY-rect.top)/rect.height)*2+1;
+    raycaster.setFromCamera(mouse, camera);
+    const hits = raycaster.intersectObjects(scene.children, true);
+    for(const h of hits){
+      let obj = h.object;
+      while(obj && !obj.userData.name) obj = obj.parent;
+      if(obj && obj.userData.name){
+        nameEl.textContent = obj.userData.name;
+        defEl.textContent = obj.userData.def;
+        tagEl.textContent = obj.userData.tag;
+        panel.classList.add('show');
+        return;
+      }
+    }
+    panel.classList.remove('show');
+  });
+
+  /* ---- signal-path track ---- */
+  const TRACK_ORDER = ['wheel','axle','magnet','field','current','bulb'];
+  const trackNodes = {};
+  const trackConnectors = document.querySelectorAll('.track-connector');
+  document.querySelectorAll('.track-node').forEach(n=> trackNodes[n.dataset.s]=n);
+
+  function updateTrack(f){
+    let idx = -1;
+    if(f > 0)  idx = 2;   // wheel, axle & magnet are all turning together
+    if(f > 4)  idx = 3;   // field is visibly changing
+    if(f > 12) idx = 5;   // current induced, bulb lights
+
+    TRACK_ORDER.forEach((key,i)=>{
+      trackNodes[key].classList.toggle('active', i<=idx);
+    });
+    trackConnectors.forEach(c=>{
+      c.classList.toggle('filled', Number(c.dataset.c) < idx);
+    });
+  }
+
+  const rpmVal2 = document.getElementById('rpmVal2');
+  const hzVal = document.getElementById('hzVal');
+
+  let spinAngle = 0;
+  function animate(){
+    requestAnimationFrame(animate);
+
+    const rpm = flow * 3.6;
+    const radPerFrame = (rpm/60) * (Math.PI*2) / 60;
+    spinAngle += radPerFrame;
+
+    rotor.rotation.x = spinAngle;
+    axleRod.rotation.x = spinAngle;
+    magnetSpin.rotation.x = spinAngle;
+
+    const intensity = flow>2 ? Math.abs(Math.sin(spinAngle*2)) * (0.4+flow/100*0.9) : 0;
+    lampGlass.material.emissive.setRGB(1,0.75,0.35);
+    lampGlass.material.emissiveIntensity = intensity;
+    lampGlass.material.opacity = 0.35 + 0.4*Math.min(1,intensity+0.15);
+    filamentMat.emissive.setRGB(1,0.68,0.12);
+    filamentMat.emissiveIntensity = intensity*1.6;
+    bulbLight.intensity = intensity*1.5;
+
+    needle.rotation.z = flow>2 ? Math.sin(spinAngle*2) * (0.3+flow/100*0.9) : 0;
+
+    fieldLines.forEach((arc,i)=>{
+      arc.material.opacity = 0.06 + Math.abs(Math.sin(spinAngle*2 + i))*0.14*(flow>2?1:0.25);
+    });
+
+    const hz = (rpm/60);
+    rpmVal2.innerHTML = Math.round(rpm) + '<span> rpm</span>';
+    hzVal.innerHTML = hz.toFixed(1) + '<span> Hz</span>';
+
+    updateTrack(flow);
+
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(animate);
+
+  window.addEventListener('resize', resize);
+  new ResizeObserver(resize).observe(frame);
+})();
+</script>
+</body>
+</html>
